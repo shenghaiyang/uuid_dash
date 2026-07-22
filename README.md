@@ -1,5 +1,9 @@
 # uuid_dash
 
+[![pub package](https://img.shields.io/pub/v/uuid_dash.svg)](https://pub.dev/packages/uuid_dash)
+[![CI](https://github.com/shenghaiyang/uuid_dash/actions/workflows/ci.yml/badge.svg)](https://github.com/shenghaiyang/uuid_dash/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A Dart UUID library with `Uint8List`-based internals. Generates, parses, and
 encodes **UUIDv4**, **UUIDv7**, and **UUIDv8**.
 
@@ -55,7 +59,7 @@ void main() {
 |--------------------------------------|---------------------------------------------------------------------------------------|
 | `Uuid.parse(String input)`           | Parses simple / hyphenated / braced / URN. Throws `FormatException` on invalid input. |
 | `Uuid.tryParse(String input)`        | Same as `parse`, returns `null` on failure.                                           |
-| `Uuid.fromBytes(Uint8List bytes)`    | Constructs from 16 bytes (copied). Throws `ArgumentError` if length ≠ 16.           |
+| `Uuid.fromBytes(Uint8List bytes)`    | Constructs from 16 bytes (copied). Throws `ArgumentError` if length ≠ 16.             |
 | `Uuid.tryFromBytes(Uint8List bytes)` | Same as `fromBytes`, returns `null` on failure.                                       |
 
 ### Encoding
