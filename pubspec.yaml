@@ -5,6 +5,10 @@ homepage: https://github.com/shenghaiyang/uuid_dash
 repository: https://github.com/shenghaiyang/uuid_dash
 issue_tracker: https://github.com/shenghaiyang/uuid_dash/issues
 
+topics:
+  - uuid
+  - identifier
+
 environment:
   sdk: ^3.0.0
 
