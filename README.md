@@ -11,7 +11,7 @@ encodes **UUIDv4**, **UUIDv7**, and **UUIDv8**.
 
 ```yaml
 dependencies:
-  uuid_dash: ^0.1.0
+  uuid_dash: ^0.2.0
 ```
 
 Or:

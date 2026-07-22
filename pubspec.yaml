@@ -1,6 +1,6 @@
 name: uuid_dash
 description: A Dart UUID library with Uint8List-based internals, supporting v4, v7, and v8.
-version: 0.1.0
+version: 0.2.0
 homepage: https://github.com/shenghaiyang/uuid_dash
 repository: https://github.com/shenghaiyang/uuid_dash
 issue_tracker: https://github.com/shenghaiyang/uuid_dash/issues

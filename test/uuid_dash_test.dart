@@ -49,11 +49,11 @@ void main() {
     });
 
     test('out-of-range timestamp throws', () {
-      expect(
-          () => Uuid.newV7(DateTime.fromMillisecondsSinceEpoch(-1)),
+      expect(() => Uuid.newV7(DateTime.fromMillisecondsSinceEpoch(-1)),
           throwsArgumentError);
       expect(
-          () => Uuid.newV7(DateTime.fromMillisecondsSinceEpoch(0x1000000000000)),
+          () =>
+              Uuid.newV7(DateTime.fromMillisecondsSinceEpoch(0x1000000000000)),
           throwsArgumentError);
     });
 
@@ -100,6 +100,7 @@ void main() {
     final simple = '550e8400e29b41d4a716446655440000';
     final braced = '{550e8400-e29b-41d4-a716-446655440000}';
     final urn = 'urn:uuid:550e8400-e29b-41d4-a716-446655440000';
+    final urnUpper = 'URN:UUID:550e8400-e29b-41d4-a716-446655440000';
     final upper = '550E8400-E29B-41D4-A716-446655440000';
 
     test('all formats parse equivalently', () {
@@ -107,6 +108,7 @@ void main() {
       expect(Uuid.parse(simple), equals(a));
       expect(Uuid.parse(braced), equals(a));
       expect(Uuid.parse(urn), equals(a));
+      expect(Uuid.parse(urnUpper), equals(a));
       expect(Uuid.parse(upper), equals(a));
     });
 
@@ -119,7 +121,7 @@ void main() {
     });
 
     test('encode(parse(s)) yields the canonical hyphenated form', () {
-      for (final s in [canonical, simple, braced, urn, upper]) {
+      for (final s in [canonical, simple, braced, urn, urnUpper, upper]) {
         expect(Uuid.parse(s).hyphenated, canonical);
       }
     });
@@ -187,7 +189,8 @@ void main() {
     });
 
     test('tryFromBytes returns Uuid for valid, null for invalid', () {
-      final ok = Uuid.tryFromBytes(Uint8List.fromList(List.generate(16, (i) => i)));
+      final ok =
+          Uuid.tryFromBytes(Uint8List.fromList(List.generate(16, (i) => i)));
       expect(ok, isNotNull);
       expect(ok!.bytes[15], 15);
       expect(Uuid.tryFromBytes(Uint8List(17)), isNull);
@@ -205,8 +208,7 @@ void main() {
 
     test('ordering is byte-lexicographic', () {
       final small = Uuid.fromBytes(Uint8List(16));
-      final big =
-          Uuid.fromBytes(Uint8List.fromList(List.filled(16, 255)));
+      final big = Uuid.fromBytes(Uint8List.fromList(List.filled(16, 255)));
       expect(small.compareTo(big), lessThan(0));
       expect(big.compareTo(small), greaterThan(0));
       expect(small.compareTo(small), 0);

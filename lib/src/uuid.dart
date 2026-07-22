@@ -1,7 +1,11 @@
 import 'dart:typed_data';
 
-import 'encoding.dart';
-import 'generating.dart';
+import 'bytes.dart';
+import 'equality.dart';
+import 'format.dart';
+import 'layout.dart';
+import 'parser.dart';
+import 'rng.dart';
 import 'version.dart';
 
 /// A 128-bit UUID.
@@ -19,13 +23,13 @@ class Uuid implements Comparable<Uuid> {
     if (bytes.length != 16) {
       throw ArgumentError('UUID requires 16 bytes, got ${bytes.length}');
     }
-    return Uuid._(Uint8List.fromList(bytes));
+    return Uuid._(copyToNewBytes16(bytes));
   }
 
   /// Same as [fromBytes], but returns `null` when length is not 16.
   static Uuid? tryFromBytes(Uint8List bytes) {
     if (bytes.length != 16) return null;
-    return Uuid._(Uint8List.fromList(bytes));
+    return Uuid._(copyToNewBytes16(bytes));
   }
 
   // ---------------------------------------------------------------------------
@@ -34,7 +38,7 @@ class Uuid implements Comparable<Uuid> {
 
   /// Generates a v4 (random) UUID.
   static Uuid newV4() {
-    final b = secureBytes(16);
+    final b = randomBytes16();
     setVersion(b, 4);
     setVariant(b);
     return Uuid._(b);
@@ -55,7 +59,7 @@ class Uuid implements Comparable<Uuid> {
       throw ArgumentError(
           'v7 timestamp must fit in 48 bits (0 ~ 2^48-1), got $ms');
     }
-    final b = secureBytes(16);
+    final b = randomBytes16();
     writeTimestampV7(b, ms);
     setVersion(b, 7);
     setVariant(b);
@@ -71,7 +75,7 @@ class Uuid implements Comparable<Uuid> {
     if (bytes.length != 16) {
       throw ArgumentError('v8 requires 16 bytes, got ${bytes.length}');
     }
-    final b = Uint8List.fromList(bytes);
+    final b = copyToNewBytes16(bytes);
     setVersion(b, 8);
     setVariant(b);
     return Uuid._(b);
@@ -98,16 +102,8 @@ class Uuid implements Comparable<Uuid> {
 
   /// Same as [parse], but returns `null` on failure.
   static Uuid? tryParse(String input) {
-    final stripped = normalizeHex(input);
-    if (stripped == null || stripped.length != 32) return null;
-    final b = Uint8List(16);
-    for (var i = 0; i < 16; i++) {
-      final hi = hexDigitValue(stripped.codeUnitAt(i * 2));
-      final lo = hexDigitValue(stripped.codeUnitAt(i * 2 + 1));
-      if (hi < 0 || lo < 0) return null;
-      b[i] = (hi << 4) | lo;
-    }
-    return Uuid._(b);
+    final b = tryParseToUuidBytes(input);
+    return b == null ? null : Uuid._(b);
   }
 
   // ---------------------------------------------------------------------------
@@ -115,7 +111,7 @@ class Uuid implements Comparable<Uuid> {
   // ---------------------------------------------------------------------------
 
   /// A copy of the 16 bytes.
-  Uint8List get bytes => Uint8List.fromList(_bytes);
+  Uint8List get bytes => copyToNewBytes16(_bytes);
 
   /// The version (from the high 4 bits of byte 6).
   Version get version => Version.fromNibble(_bytes[6] >> 4);
@@ -124,13 +120,13 @@ class Uuid implements Comparable<Uuid> {
   int get variant => _bytes[8] >> 6;
 
   /// Hyphenated form: `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`
-  String get hyphenated => formatUuid(_bytes, false, HexStyle.hyphen);
+  String get hyphenated => formatHyphenated(_bytes);
 
   /// Simple form: 32 hex characters, no separators.
-  String get simple => formatUuid(_bytes, false, HexStyle.none);
+  String get simple => formatSimple(_bytes);
 
   /// Braced form: `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}`
-  String get braced => formatUuid(_bytes, true, HexStyle.hyphen);
+  String get braced => '{$hyphenated}';
 
   /// URN form: `urn:uuid:xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`
   String get urn => 'urn:uuid:$hyphenated';
@@ -139,35 +135,12 @@ class Uuid implements Comparable<Uuid> {
   String toString() => hyphenated;
 
   @override
-  int get hashCode => Object.hashAll(_bytes);
+  int get hashCode => hashBytes16(_bytes);
 
   @override
   bool operator ==(Object other) =>
-      other is Uuid &&
-      // Length is always 16; compare byte by byte.
-      _bytes[0] == other._bytes[0] &&
-      _bytes[1] == other._bytes[1] &&
-      _bytes[2] == other._bytes[2] &&
-      _bytes[3] == other._bytes[3] &&
-      _bytes[4] == other._bytes[4] &&
-      _bytes[5] == other._bytes[5] &&
-      _bytes[6] == other._bytes[6] &&
-      _bytes[7] == other._bytes[7] &&
-      _bytes[8] == other._bytes[8] &&
-      _bytes[9] == other._bytes[9] &&
-      _bytes[10] == other._bytes[10] &&
-      _bytes[11] == other._bytes[11] &&
-      _bytes[12] == other._bytes[12] &&
-      _bytes[13] == other._bytes[13] &&
-      _bytes[14] == other._bytes[14] &&
-      _bytes[15] == other._bytes[15];
+      other is Uuid && bytesEqual16(_bytes, other._bytes);
 
   @override
-  int compareTo(Uuid other) {
-    for (var i = 0; i < 16; i++) {
-      final d = _bytes[i] - other._bytes[i];
-      if (d != 0) return d < 0 ? -1 : 1;
-    }
-    return 0;
-  }
+  int compareTo(Uuid other) => compareBytes16(_bytes, other._bytes);
 }

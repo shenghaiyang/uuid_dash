@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.2.0]
+
+- Optimize performance
+
 ## [0.1.0]
 
 - Initial release.

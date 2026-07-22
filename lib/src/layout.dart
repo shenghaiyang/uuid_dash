@@ -1,15 +1,4 @@
-import 'dart:math';
 import 'dart:typed_data';
-
-/// Generates `n` cryptographically secure random bytes.
-Uint8List secureBytes(int n) {
-  final r = Random.secure();
-  final b = Uint8List(n);
-  for (var i = 0; i < n; i++) {
-    b[i] = r.nextInt(256);
-  }
-  return b;
-}
 
 /// Sets the high 4 bits of byte 6 to [version].
 void setVersion(Uint8List b, int version) {
