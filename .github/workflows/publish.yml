@@ -2,16 +2,6 @@ name: Publish to pub.dev
 
 on:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Git tag to publish (e.g. v0.1.0); must match pubspec version'
-        type: string
-        required: true
-      dry_run:
-        description: 'Dry-run only (validate without uploading)'
-        type: boolean
-        default: true
-        required: false
 
 jobs:
   publish:
@@ -23,33 +13,27 @@ jobs:
       id-token: write
 
     steps:
+
+      - name: Check ref is a tag
+        if: github.ref_type != 'tag'
+        run: |
+          echo "❌ Publishing must be triggered from a tag. Current ref_type is: ${{ github.ref_type }}"
+          echo "Please select a tag (not a branch) in 'Use workflow from' when running this workflow"
+          exit 1
+
       - name: Checkout at tag
         uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.inputs.tag }}
 
       - name: Verify tag matches pubspec version
         run: |
-          set -euo pipefail
-          tag="${{ github.event.inputs.tag }}"
-          # Strip optional leading 'v'.
-          tag_version="${tag#v}"
-          pubspec_version=$(grep -m1 '^version:' pubspec.yaml | awk '{print $2}')
-          echo "Tag (stripped): $tag_version"
-          echo "pubspec version: $pubspec_version"
-          if [ "$tag_version" != "$pubspec_version" ]; then
-            echo "::error::Tag $tag does not match pubspec version $pubspec_version"
+          PUBSPEC_VERSION=$(grep '^version:' pubspec.yaml | head -n1 | awk '{print $2}')
+          TAG_VERSION="${{ github.ref_name }}"
+          TAG_VERSION="${TAG_VERSION#v}"  # strip leading 'v', e.g. v1.2.3 -> 1.2.3
+          if [ "$PUBSPEC_VERSION" != "$TAG_VERSION" ]; then
+            echo "❌ Tag version ($TAG_VERSION) does not match pubspec.yaml version ($PUBSPEC_VERSION)"
             exit 1
           fi
-
-      - name: Verify tag exists in origin
-        run: |
-          git fetch --tags
-          tag="${{ github.event.inputs.tag }}"
-          if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            echo "::error::Tag $tag does not exist"
-            exit 1
-          fi
+          echo "✅ Version matches: $PUBSPEC_VERSION"
 
       - name: Setup Dart SDK
         uses: dart-lang/setup-dart@v1
@@ -66,9 +50,7 @@ jobs:
         run: dart test
 
       - name: Dry-run publish
-        if: ${{ github.event.inputs.dry_run == 'true' }}
         run: dart pub publish --dry-run
 
       - name: Publish
-        if: ${{ github.event.inputs.dry_run != 'true' }}
         run: dart pub publish --force
